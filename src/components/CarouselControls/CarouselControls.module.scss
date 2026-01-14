@@ -1,0 +1,51 @@
+.indicators {
+  display: flex;
+  gap: 15px;
+  position: fixed;
+
+  &.horizontal {
+    bottom: 13px;
+    left: 50%;
+    justify-content: center;
+    transform: translateX(-50%);
+  }
+
+  &.vertical {
+    right: 13px;
+    top: 50%;
+    flex-direction: column;
+    justify-content: center;
+    transform: translateY(-50%);
+  }
+}
+
+.indicator {
+  display: block;
+  background-color: #D0BCFF;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 1s, transform 0.4s, box-shadow 0.4s;
+
+  &:hover {
+    box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.5);
+    transform: scale(1.1);
+  }
+
+  &.current {
+    background-color: #381E72;
+  }
+}
+
+@media (max-width: 768px) {
+  .indicators {
+    &.horizontal {
+      bottom: 2px;
+    }
+
+    &.vertical {
+      right: 2px;
+    }
+  }
+}
