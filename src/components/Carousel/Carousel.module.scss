@@ -1,4 +1,4 @@
-.slider {
+.carousel {
   width: 100vw;
   height: 100dvh;
 
@@ -18,13 +18,15 @@
     position: absolute;
   }
 
-  &.horizontal .slider-inner {
+  &.horizontal .carousel-inner {
     display: flex;
   }
 }
 
 .transition {
-  transition: top 1s, left 1s;
+  transition:
+    top 1s,
+    left 1s;
 }
 
 @keyframes show {
