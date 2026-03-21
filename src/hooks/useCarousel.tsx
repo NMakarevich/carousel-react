@@ -1,95 +1,29 @@
-import { type RefObject, useCallback, useEffect, useMemo, useState } from 'react';
-import type { SlideType } from '../components/SlideContainer';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { UseCarouselProps } from './types.ts';
 
-export const useCarousel = ({
-  slidesInit,
-  carouselRef,
-  orientation,
-  isInfinite,
-}: {
-  slidesInit: SlideType[];
-  carouselRef: RefObject<HTMLDivElement | null>;
-  orientation: 'horizontal' | 'vertical';
-  isInfinite: boolean;
-}) => {
+export const useCarousel = ({ slidesInit, orientation, isInfinite }: UseCarouselProps) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [allowTransition, setAllowTransition] = useState(true);
   const [indicatorIndex, setIndicatorIndex] = useState(currentSlide);
 
   const slides = useMemo(() => {
-    if (isInfinite) {
-      return [slidesInit[slidesInit.length - 1], ...slidesInit, slidesInit[0]];
-    } else return slidesInit;
+    return isInfinite
+      ? [slidesInit[slidesInit.length - 1], ...slidesInit, slidesInit[0]]
+      : slidesInit;
   }, [isInfinite, slidesInit]);
 
-  const startTransition = useCallback(() => {
-    if (carouselRef.current) {
-      carouselRef.current.classList.add('transition');
-      if (orientation === 'vertical') {
-        carouselRef.current.style.top = `${-100 * (isInfinite ? currentSlide + 1 : currentSlide)}dvh`;
-      } else if (orientation === 'horizontal') {
-        carouselRef.current.style.left = `${-100 * (isInfinite ? currentSlide + 1 : currentSlide)}vw`;
-      }
-    }
-  }, [currentSlide, isInfinite, orientation, carouselRef]);
-
-  const finishTransition = useCallback(() => {
-    if (carouselRef.current) {
-      if (isInfinite) {
-        if (currentSlide === -1) {
-          carouselRef.current.classList.remove('transition');
-          if (orientation === 'vertical') {
-            carouselRef.current.style.top = `${-100 * (slides.length - 2)}dvh`;
-          } else if (orientation === 'horizontal') {
-            carouselRef.current.style.left = `${-100 * (slides.length - 2)}vw`;
-          }
-          setCurrentSlide(slides.length - 3);
-        } else if (currentSlide === slides.length - 2) {
-          carouselRef.current.classList.remove('transition');
-          if (orientation === 'vertical') {
-            carouselRef.current.style.top = `-100dvh`;
-          } else if (orientation === 'horizontal') {
-            carouselRef.current.style.left = `-100vw`;
-          }
-          setCurrentSlide(0);
-        }
-      } else {
-        carouselRef.current.classList.remove('transition');
-      }
-      setAllowTransition(true);
-    }
-  }, [currentSlide, isInfinite, orientation, carouselRef, slides.length]);
-
-  useEffect(() => {
-    if (carouselRef.current) {
-      if (isInfinite) {
-        if (orientation === 'horizontal') {
-          carouselRef.current.style.left = `${-100 * (currentSlide + 1)}vw`;
-        } else if (orientation === 'vertical') {
-          carouselRef.current.style.top = `${-100 * (currentSlide + 1)}dvh`;
-        }
-      }
-    }
-  }, [currentSlide, isInfinite, orientation, carouselRef]);
-
-  useEffect(() => {
-    startTransition();
-  }, [startTransition]);
-
-  useEffect(() => {
-    document.addEventListener('transitionend', finishTransition);
-
-    return () => {
-      document.removeEventListener('transitionend', finishTransition);
-    };
-  }, [finishTransition]);
+  const changeSlide = useCallback((index: number) => {
+    setCurrentSlide(index);
+    setIndicatorIndex(index);
+  }, []);
 
   const nextSlide = useCallback(() => {
     if (!allowTransition) return;
     if (currentSlide + 1 < slides.length) {
       setCurrentSlide(currentSlide + 1);
       if (isInfinite) {
-        setIndicatorIndex(indicatorIndex + 1 === slides.length - 2 ? 0 : indicatorIndex + 1);
+        const newIndicatorIndex = indicatorIndex + 1 === slides.length - 2 ? 0 : indicatorIndex + 1;
+        setIndicatorIndex(newIndicatorIndex);
       } else {
         setIndicatorIndex(indicatorIndex + 1);
       }
@@ -100,7 +34,8 @@ export const useCarousel = ({
   const prevSlide = useCallback(() => {
     if (!allowTransition) return;
     if (currentSlide >= 0 && isInfinite) {
-      setIndicatorIndex(indicatorIndex - 1 === -1 ? slides.length - 3 : indicatorIndex - 1);
+      const newIndicatorIndex = indicatorIndex - 1 === -1 ? slides.length - 3 : indicatorIndex - 1;
+      setIndicatorIndex(newIndicatorIndex);
       setCurrentSlide(currentSlide - 1);
       setAllowTransition(false);
     } else if (currentSlide > 0) {
@@ -110,12 +45,33 @@ export const useCarousel = ({
     }
   }, [allowTransition, currentSlide, indicatorIndex, isInfinite, slides.length]);
 
+  const finishTransition = useCallback(() => {
+    if (isInfinite) {
+      if (currentSlide === -1) {
+        setCurrentSlide(slides.length - 3);
+      } else if (currentSlide === slides.length - 2) {
+        setCurrentSlide(0);
+      }
+    }
+    setAllowTransition(true);
+  }, [currentSlide, isInfinite, slides.length]);
+
+  useEffect(() => {
+    document.addEventListener('transitionend', finishTransition);
+
+    return () => {
+      document.removeEventListener('transitionend', finishTransition);
+    };
+  }, [finishTransition]);
+
   const keyupEventHandler = useCallback(
     (event: KeyboardEvent) => {
       event.preventDefault();
-      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      const isNextKey = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+      const isPrevKey = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+      if (isNextKey) {
         nextSlide();
-      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      } else if (isPrevKey) {
         prevSlide();
       }
     },
@@ -124,22 +80,13 @@ export const useCarousel = ({
 
   const wheelEventHandler = useCallback(
     (event: WheelEvent) => {
-      event.preventDefault();
       if (!allowTransition) return;
-      if (orientation === 'vertical') {
-        if (event.deltaY > 15) {
-          nextSlide();
-        }
-        if (event.deltaY < -15) {
-          prevSlide();
-        }
-      } else if (orientation === 'horizontal') {
-        if (event.deltaX > 15) {
-          nextSlide();
-        }
-        if (event.deltaX < -15) {
-          prevSlide();
-        }
+      event.preventDefault();
+      const delta = orientation === 'vertical' ? event.deltaY : event.deltaX;
+      if (delta > 15) {
+        nextSlide();
+      } else if (delta < -15) {
+        prevSlide();
       }
     },
     [allowTransition, nextSlide, orientation, prevSlide],
@@ -147,18 +94,18 @@ export const useCarousel = ({
 
   const touchEventHandler = useCallback(
     (event: TouchEvent) => {
-      event.preventDefault();
       if (!allowTransition) return;
+      event.preventDefault();
       const start = event.changedTouches[0];
       document.addEventListener(
         'touchend',
         (e: TouchEvent) => {
           event.preventDefault();
           const end = e.changedTouches[0];
-          if (
-            Math.abs(start.clientY - end.clientY) < 5 ||
-            Math.abs(start.clientX - end.clientX) < 5
-          ) {
+          const delta =
+            orientation === 'vertical' ? start.clientY - end.clientY : start.clientX - end.clientX;
+          const isClick = Math.abs(delta) < 5 || Math.abs(delta) < 5;
+          if (isClick) {
             const newEvent = new MouseEvent('click', {
               bubbles: true,
               cancelable: true,
@@ -175,23 +122,13 @@ export const useCarousel = ({
               relatedTarget: null,
             });
             event.target!.dispatchEvent(newEvent);
+            return;
           }
-          if (orientation === 'vertical') {
-            if (Math.abs(start.clientY - end.clientY) < 20) return;
-            if (start.clientY < end.clientY) {
-              prevSlide();
-            }
-            if (start.clientY > end.clientY) {
-              nextSlide();
-            }
-          } else if (orientation === 'horizontal') {
-            if (Math.abs(start.clientX - end.clientX) < 20) return;
-            if (start.clientX < end.clientX) {
-              prevSlide();
-            }
-            if (start.clientX > end.clientX) {
-              nextSlide();
-            }
+          if (Math.abs(delta) < 20) return;
+          if (delta < 0) {
+            prevSlide();
+          } else if (delta > 0) {
+            nextSlide();
           }
         },
         { once: true },
@@ -213,9 +150,8 @@ export const useCarousel = ({
 
   return {
     currentSlide,
-    setCurrentSlide,
     slides,
     indicatorIndex,
-    setIndicatorIndex,
+    changeSlide,
   } as const;
 };

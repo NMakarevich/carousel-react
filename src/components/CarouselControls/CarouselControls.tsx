@@ -1,16 +1,10 @@
-import { type ReactElement, useMemo } from 'react';
+import { type JSX, useMemo } from 'react';
 import type { SliderControlsType } from './types.ts';
 import styles from './CarouselControls.module.scss';
 
-export const CarouselControls = (props: SliderControlsType): ReactElement => {
-  const {
-    slidesNumber,
-    setCurrentSlide,
-    indicatorIndex,
-    setIndicatorIndex,
-    orientation,
-    isInfinite,
-  } = props;
+export const CarouselControls = (props: SliderControlsType): JSX.Element => {
+  const { slidesNumber, indicatorIndex, orientation, isInfinite, changeSlide } = props;
+
   const slideIndicators = useMemo(() => {
     return isInfinite ? new Array(slidesNumber - 2).fill(null) : new Array(slidesNumber).fill(null);
   }, [isInfinite, slidesNumber]);
@@ -22,10 +16,7 @@ export const CarouselControls = (props: SliderControlsType): ReactElement => {
           <li
             className={`${styles.indicator} ${indicatorIndex === index ? styles.current : ''}`}
             key={index}
-            onClick={() => {
-              setCurrentSlide(index);
-              setIndicatorIndex(index);
-            }}
+            onClick={() => changeSlide(index)}
           ></li>
         ))}
       </ul>

@@ -1,0 +1,31 @@
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #1c1b1d;
+}
+
+.spinner {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 8px solid #381e72;
+  border-right-color: transparent;
+  animation: spin 1s infinite ease-in-out;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
